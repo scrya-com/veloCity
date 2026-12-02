@@ -50,6 +50,7 @@ export class Hud {
         </div>
         <select class="speed" title="Playback speed ([ and ])"></select>
         <button class="btn follow on" title="Follow the action (F)">Follow</button>
+        <button class="btn lookmode" title="Bloom: fungus, aurora and light shafts · Classic: crystals (L)">Look: Bloom</button>
         <button class="btn skymode" title="Sky follows commit time, or stays night (K)">Sky: commits</button>
         <button class="btn sound" title="Sound (M)">Sound off</button>
         <button class="btn open" title="Open a repository or file (O)">Open…</button>
@@ -68,6 +69,7 @@ export class Hud {
           <dt>Drag</dt><dd>pan · right-drag or shift-drag to turn</dd>
           <dt>Wheel</dt><dd>zoom</dd>
           <dt>M</dt><dd>sound</dd>
+          <dt>L</dt><dd>look: bloom / classic</dd>
           <dt>K</dt><dd>sky: commit time / night</dd>
           <dt>H</dt><dd>hide the interface</dd>
           <dt>O</dt><dd>open a repository or file</dd>
@@ -105,7 +107,7 @@ export class Hud {
       speed: q('.speed'), follow: q('.follow'), sound: q('.sound'), open: q('.open'), help: q('.help'),
       loading: q('.loading'), toast: q('.toast'), drop: q('.drop'), keys: q('.keys'), file: q('.file'),
       opener: q('.opener'), openForm: q('.opener-card'),
-      skyChip: q('.sky-chip'), skyName: q('.sky-name'), skyLocal: q('.sky-local'), skySw: q('.sky-chip .sw'), skyMode: q('.skymode'),
+      skyChip: q('.sky-chip'), skyName: q('.sky-name'), skyLocal: q('.sky-local'), skySw: q('.sky-chip .sw'), skyMode: q('.skymode'), lookMode: q('.lookmode'),
     };
 
     SPEEDS.forEach((s, i) => this.$.speed.appendChild(new Option(s.label, i)));
@@ -114,7 +116,9 @@ export class Hud {
     this.$.follow.addEventListener('click', () => world.rig.resumeFollow());
     this.$.sound.addEventListener('click', () => this.toggleSound());
     this.$.skyMode.addEventListener('click', () => this.toggleSky());
+    this.$.lookMode.addEventListener('click', () => this.toggleLook());
     this.$.skyMode.classList.add('on');
+    this.$.lookMode.classList.add('on');
     this.$.open.addEventListener('click', () => this.showOpener(true));
     this.$.opener.addEventListener('click', (e) => {
       if (e.target === this.$.opener) this.showOpener(false);
@@ -196,6 +200,13 @@ export class Hud {
     this.toastTimer = setTimeout(() => (t.hidden = true), ms);
   }
 
+  toggleLook(look) {
+    const w = this.world;
+    w.setLook(look ?? (w.look === 'bloom' ? 'classic' : 'bloom'));
+    this.$.lookMode.textContent = w.look === 'bloom' ? 'Look: Bloom' : 'Look: Classic';
+    this.$.lookMode.classList.toggle('on', w.look === 'bloom');
+  }
+
   toggleSky(mode) {
     const sky = this.world.sky;
     sky.setMode(mode ?? (sky.mode === 'commit' ? 'night' : 'commit'));
@@ -255,6 +266,10 @@ export class Hud {
         case 'm':
         case 'M':
           this.toggleSound();
+          break;
+        case 'l':
+        case 'L':
+          this.toggleLook();
           break;
         case 'k':
         case 'K':

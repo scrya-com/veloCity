@@ -1,5 +1,9 @@
-// Files as crystals: one instanced mesh, per-instance colour and glow. A touch makes a crystal flare; additions
-// grow from the snow, deletions crack down and leave meltwater.
+// Files as living things on the islands. Two looks share one instanced field, per-instance colour and glow:
+//   bloom   — clumps of glowing fungus. The caps glow in the file type's colour, a clump grows taller the more
+//             often its file changes, a touch makes it bloom (with spores, see effects.js), a delete wilts it, and
+//             the stalks sway.
+//   classic — the crystal shards of the earlier version.
+// Additions grow from the rock, deletions shrink away and leave a dark pool.
 
 import * as THREE from 'three';
 import { extColor } from './palette.js';
@@ -7,45 +11,109 @@ import { extColor } from './palette.js';
 const BASE_GLOW = 0.3;
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
+const tmpQ2 = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
 const tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
+const SIDE = new THREE.Vector3(1, 0, 0);
+
+/** Merge parts into one non-indexed geometry with per-vertex colour and a 0/1 "glows" mask (aCap). */
+function mergeParts(parts) {
+  const pos = [];
+  const nrm = [];
+  const col = [];
+  const cap = [];
+  for (const { geo, shade, glows } of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.computeVertexNormals();
+    pos.push(...g.attributes.position.array);
+    nrm.push(...g.attributes.normal.array);
+    for (let i = 0; i < g.attributes.position.count; i++) {
+      col.push(shade, shade, shade);
+      cap.push(glows);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.setAttribute('aCap', new THREE.Float32BufferAttribute(cap, 1));
+  return out;
+}
 
 function crystalGeometry() {
-  // A small cluster: one tall shard and two leaning ones, merged.
+  // one tall shard and two leaning ones
   const shard = (h, r, lean, rot) => {
     const g = new THREE.OctahedronGeometry(r, 0);
     g.scale(1, h / r / 2, 1);
     g.translate(0, h / 2 - 0.02, 0);
     g.rotateZ(lean);
     g.rotateY(rot);
-    return g;
+    return { geo: g, shade: 1, glows: 1 };
   };
-  const parts = [shard(0.5, 0.13, 0, 0), shard(0.32, 0.09, 0.45, 0.6), shard(0.26, 0.08, -0.5, 2.4)];
-  const merged = new THREE.BufferGeometry();
-  const pos = [];
-  const nrm = [];
-  for (const p of parts) {
-    const ng = p.index ? p.toNonIndexed() : p;
-    ng.computeVertexNormals();
-    pos.push(...ng.attributes.position.array);
-    nrm.push(...ng.attributes.normal.array);
-  }
-  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  merged.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  return merged;
+  return mergeParts([shard(0.5, 0.13, 0, 0), shard(0.32, 0.09, 0.45, 0.6), shard(0.26, 0.08, -0.5, 2.4)]);
 }
 
+function fungusGeometry() {
+  // three mushrooms of different heights: pale stalks, glowing caps and gills
+  const parts = [];
+  const shroom = (h, r, lean, rot) => {
+    const place = (g) => g.rotateZ(lean).rotateY(rot);
+    const stalk = new THREE.CylinderGeometry(r * 0.2, r * 0.3, h, 7, 3);
+    // a slight bow in the stalk
+    const p = stalk.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) / h + 0.5;
+      p.setX(i, p.getX(i) + Math.sin(y * Math.PI) * r * 0.25);
+    }
+    stalk.translate(0, h / 2, 0);
+    const cap = new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    cap.scale(1, 0.55, 1);
+    cap.translate(r * 0.05, h, 0);
+    const gills = new THREE.CircleGeometry(r * 0.96, 12);
+    gills.rotateX(Math.PI / 2);
+    gills.translate(r * 0.05, h - 0.005, 0);
+    parts.push(
+      { geo: place(stalk), shade: 0.5, glows: 0.08 },
+      { geo: place(cap), shade: 1, glows: 0.75 },
+      { geo: place(gills), shade: 1, glows: 1.25 },
+    );
+  };
+  shroom(0.46, 0.13, 0.05, 0);
+  shroom(0.3, 0.095, 0.32, 1.9);
+  shroom(0.2, 0.075, -0.4, 4.1);
+  return mergeParts(parts);
+}
+
+const STYLES = {
+  bloom: { geometry: fungusGeometry, flatShading: false, roughness: 0.55, sway: 1 },
+  classic: { geometry: crystalGeometry, flatShading: true, roughness: 0.18, sway: 0 },
+};
+
 export class CrystalField {
-  constructor(scene) {
+  constructor(scene, style = 'bloom') {
     this.scene = scene;
-    this.geometry = crystalGeometry();
-    this.material = new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.05, flatShading: true });
+    this.uniforms = { uTime: { value: 0 }, uSway: { value: 1 } };
+    this.material = new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.05, vertexColors: true });
     this.material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute float aGlow;\nattribute float aCap;\nvarying float vGlow;\nuniform float uTime;\nuniform float uSway;',
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vGlow = aGlow * aCap;
+#ifdef USE_INSTANCING
+// stalks sway; each clump has its own phase from where it stands
+float ph = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z * 2.3;
+transformed.x += sin(uTime * 1.2 + ph) * 0.05 * uSway * transformed.y * transformed.y * 4.0;
+transformed.z += cos(uTime * 0.9 + ph) * 0.035 * uSway * transformed.y * transformed.y * 4.0;
+#endif`,
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vGlow;')
         .replace(
@@ -56,7 +124,19 @@ export class CrystalField {
     };
     this.nodes = [];
     this.free = [];
-    this.alloc(2048);
+    this.capacity = 2048;
+    this.setStyle(style);
+  }
+
+  setStyle(style) {
+    const st = STYLES[style] ?? STYLES.bloom;
+    this.style = STYLES[style] ? style : 'bloom';
+    this.geometry = st.geometry();
+    this.material.flatShading = st.flatShading;
+    this.material.roughness = st.roughness;
+    this.material.needsUpdate = true;
+    this.uniforms.uSway.value = st.sway;
+    this.alloc(this.capacity);
   }
 
   alloc(capacity) {
@@ -106,6 +186,7 @@ export class CrystalField {
     node.lastTouched = now;
     node.glow = op === 'delete' ? 2.2 : op === 'add' ? 3.4 : 2.8;
     if (op === 'add') node.scale = Math.min(node.scale, 0.15);
+    if (op === 'modify') node.churn = (node.churn ?? 0) + 1;
     node.pulse = 1;
   }
 
@@ -120,6 +201,8 @@ export class CrystalField {
   }
 
   update(dt, now) {
+    this.uniforms.uTime.value = now;
+    const bloom = this.style === 'bloom';
     const n = this.nodes.length;
     this.mesh.count = n;
     const colors = this.mesh.instanceColor;
@@ -148,10 +231,17 @@ export class CrystalField {
         continue;
       }
       const s = f.scale * (1 + f.pulse * 0.35) * (0.85 + f.seed * 0.35);
-      const bob = Math.sin(now * 1.3 + f.seed * 40) * 0.02 * f.scale;
-      tmpQ.setFromAxisAngle(UP, f.seed * 6.283 + now * 0.05 * (f.seed - 0.5));
-      tmpP.set(f.pos.x, bob, f.pos.z);
-      tmpS.set(s, s * (f.dying ? 0.6 + f.scale * 0.4 : 1), s);
+      tmpP.set(f.pos.x, bloom ? 0 : Math.sin(now * 1.3 + f.seed * 40) * 0.02 * f.scale, f.pos.z);
+      if (bloom) {
+        // taller the more the file has been worked on; a deleted clump keels over as it shrinks
+        const grow = 0.8 + Math.min(1.1, Math.log2(1 + (f.churn ?? 0)) * 0.26);
+        tmpQ.setFromAxisAngle(UP, f.seed * 6.283);
+        if (f.dying) tmpQ.multiply(tmpQ2.setFromAxisAngle(SIDE, (1 - f.scale) * 1.3));
+        tmpS.set(s, s * grow * (1 + f.pulse * 0.25), s);
+      } else {
+        tmpQ.setFromAxisAngle(UP, f.seed * 6.283 + now * 0.05 * (f.seed - 0.5));
+        tmpS.set(s, s * (f.dying ? 0.6 + f.scale * 0.4 : 1), s);
+      }
       tmpM.compose(tmpP, tmpQ, tmpS);
       this.mesh.setMatrixAt(i, tmpM);
       // diffuse is a darker body colour; emission carries the hue

@@ -106,18 +106,21 @@ export class Effects {
       s.pos[i * 3] = x + Math.cos(a) * 0.1;
       s.pos[i * 3 + 1] = y + Math.random() * 0.2;
       s.pos[i * 3 + 2] = z + Math.sin(a) * 0.1;
-      const out = kind === 'delete' ? 1.6 : 0.5;
+      const spore = this.spores && kind !== 'delete';
+      const out = kind === 'delete' ? 1.6 : spore ? 0.35 : 0.5;
       s.vel[i * 3] = Math.cos(a) * r * out;
-      s.vel[i * 3 + 1] = kind === 'delete' ? 0.6 + Math.random() * 1.2 : 0.5 + Math.random() * 1.4;
+      // spores lift slowly off a blooming cap and hang in the air; sparks are brisker
+      s.vel[i * 3 + 1] = kind === 'delete' ? 0.6 + Math.random() * 1.2 : spore ? 0.15 + Math.random() * 0.45 : 0.5 + Math.random() * 1.4;
       s.vel[i * 3 + 2] = Math.sin(a) * r * out;
-      s.grav[i] = kind === 'delete' ? -3.2 : 0.15;
+      s.grav[i] = kind === 'delete' ? -3.2 : spore ? 0.03 : 0.15;
       const c = color;
       const warm = Math.random() * 0.35;
       s.col[i * 3] = c.r + warm;
       s.col[i * 3 + 1] = c.g + warm * 0.6;
       s.col[i * 3 + 2] = c.b;
-      s.size[i] = 3 + Math.random() * 5;
-      s.life[i] = 0.7 + Math.random() * 1.1;
+      s.size[i] = spore ? 2 + Math.random() * 3 : 3 + Math.random() * 5;
+      s.life[i] = spore ? 1.6 + Math.random() * 2.2 : 0.7 + Math.random() * 1.1;
+      if (spore) s.pos[i * 3 + 1] += 0.25;
       s.age[i] = 0;
     }
   }

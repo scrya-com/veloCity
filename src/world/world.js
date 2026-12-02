@@ -75,8 +75,10 @@ export class World {
     this.sky.fogBanks = this.atmosphere.banks.map((b) => b.sprite);
     this.islands = new Islands(scene);
     this.crystals = new CrystalField(scene);
+    this.look = 'bloom';
     this.decals = new Decals(scene);
     this.effects = new Effects(scene);
+    this.effects.spores = true;
     this.sound = new Soundscape();
 
     this.tree = new RepoTree({
@@ -129,6 +131,17 @@ export class World {
     this.lens.resize(w, h);
     this.sky.setAspect(w / h);
     this.size = { w, h };
+  }
+
+  /** 'bloom' (fungus, aurora, light shafts, spores) or 'classic' (crystals, plain sky). */
+  setLook(look) {
+    this.look = look === 'classic' ? 'classic' : 'bloom';
+    const bloom = this.look === 'bloom';
+    this.crystals.setStyle(this.look);
+    this.sky.fx = bloom ? 1 : 0;
+    this.sky.apply(1);
+    this.effects.spores = bloom;
+    this.emit('look', this.look);
   }
 
   reset() {

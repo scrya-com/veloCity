@@ -14,6 +14,17 @@ The sky follows the commits: each one tints the void with the sky of the time of
 time zone — first light, high noon, golden hour, sunset fire, midnight — easing from one to the next (K toggles a
 fixed night sky). Palette stops are sampled from the *Sky Gradient Palettes* set shared by @ercankeskinx.
 
+Two looks, toggled with **L** or the *Look* button (`?look=classic` in the URL):
+
+- **Bloom** (default): files are clumps of glowing fungus that grow taller the more their file changes, bloom
+  and release spores when touched, wilt when deleted, and sway. Aurora curtains hang in the far void and light
+  shafts fall from the sun or moon.
+- **Classic**: crystal shards and a plain sky.
+
+The aurora, light shafts and noise are hand-ported to GLSL from the MIT-licensed
+[`shaders`](https://github.com/shader-effects-inc/shaders) engine by Shader Effects Inc. (see
+`src/world/ported.glsl.js`).
+
 ```sh
 npm install
 npm run dev                       # http://localhost:5173 — plays samples/dir-diffusion.ndjson
@@ -58,7 +69,7 @@ one adapter in `src/protocol/sources/`; the scene and interface never see anythi
 ## Controls
 
 Space play/pause · `[` `]` speed · ← → skip · drag to pan · right-drag to turn · wheel to zoom · F follow ·
-M sound · H hide interface · O open file · ? keys
+L look · K sky · M sound · H hide interface · O open · ? keys
 
 ## Layout
 

@@ -94,7 +94,8 @@ export class Atmosphere {
     const geos = [0, 1, 2, 3, 4, 5].map((s) => asteroidGeometry(s * 1.7 + 0.3));
     const mat = new THREE.MeshStandardMaterial({ color: 0x2c2d30, roughness: 0.95, flatShading: true });
     this.rocks = [];
-    for (let i = 0; i < 34; i++) {
+    // (asteroids retired: the void now carries aurora and light shafts instead; see sky.js)
+    for (let i = 0; i < 0; i++) {
       const near = i < 7;
       const mesh = new THREE.Mesh(geos[i % geos.length], mat);
       mesh.castShadow = near;

@@ -6,6 +6,7 @@
 // "Sky Gradient Palettes" set shared by @ercankeskinx (x.com, 2026-12-01).
 
 import * as THREE from 'three';
+import { MX_NOISE, AURORA, GODRAYS } from './ported.glsl.js';
 
 const KEYS = [
   { h: 4 + 58 / 60, name: 'Astronomical Dawn', c: [0x0b1026, 0x2d3267, 0x6e5992] },
@@ -84,6 +85,15 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`;
 
 const fragment = /* glsl */ `
+${MX_NOISE}
+${AURORA}
+${GODRAYS}
+uniform float uTime;
+uniform float uAurora;
+uniform vec3 uAuroraA;
+uniform vec3 uAuroraB;
+uniform vec3 uAuroraC;
+uniform float uRays;
 uniform vec3 uTop;      // sky zenith: the near, lower part of the screen
 uniform vec3 uMid;
 uniform vec3 uBot;      // sky horizon glow: the far, upper part of the screen
@@ -106,7 +116,17 @@ void main() {
   col += vec3(0.75, 0.82, 1.0) * s.g * uNight * 0.55;
   vec2 d = (vUv - uSun) * vec2(uAspect, 1.0);
   float r = length(d);
+  // shafts of light from the sun or moon, through the haze behind the islands
+  float rays = godrays(vUv, uAspect, uSun, uTime, 0.5, 0.45, 0.25);
+  col += uSunColor * rays * exp(-r * 1.3) * uRays;
   col += uSunColor * (smoothstep(0.022, 0.016, r) * 0.9 + exp(-r * 9.0) * uSunGlow);
+  // aurora curtains hanging in the far void, coloured by the same sky
+  if (uAurora > 0.01) {
+    vec2 a = aurora(vUv, uAspect, uTime, 7.0, vec2(0.5, 0.33), 55.0, 45.0, 26.0, 50.0);
+    vec3 ac = mix(mix(uAuroraA, uAuroraB, smoothstep(0.0, 0.2, a.y)), uAuroraC, smoothstep(0.4, 0.85, a.y));
+    // softened toward the haze so it reads as a distant glow, not a neon band
+    col += mix(ac, uFog * 2.0, 0.35) * a.x * 1.44 * uAurora * smoothstep(0.45, 0.75, vUv.y);
+  }
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -116,6 +136,7 @@ export class Sky {
     this.hemi = hemi;
     this.rim = rim;
     this.mode = 'commit'; // 'commit' | 'night'
+    this.fx = 1; // aurora and light shafts (the bloom look)
     this.current = skyAt(NIGHT_HOUR).colors.map((c) => c.clone());
     this.target = skyAt(NIGHT_HOUR);
     this.hour = NIGHT_HOUR;
@@ -136,6 +157,12 @@ export class Sky {
         uSunColor: { value: new THREE.Color() },
         uSunGlow: { value: 0.3 },
         uFog: { value: new THREE.Color() },
+        uTime: { value: 0 },
+        uAurora: { value: 0.5 },
+        uAuroraA: { value: new THREE.Color() },
+        uAuroraB: { value: new THREE.Color() },
+        uAuroraC: { value: new THREE.Color() },
+        uRays: { value: 0.3 },
       },
       depthWrite: false,
       depthTest: false,
@@ -196,6 +223,12 @@ export class Sky {
     u.uSun.value.set(0.12 + 0.76 * p, 0.7 + 0.2 * Math.sin(Math.PI * p));
     u.uSunColor.value.copy(day ? bot.clone().lerp(new THREE.Color(1, 0.95, 0.85), 0.5).multiplyScalar(1.4) : new THREE.Color(0.55, 0.6, 0.7));
     u.uSunGlow.value = day ? 0.35 : 0.12;
+    u.uRays.value = (day ? 0.45 : 0.07) * this.fx;
+    // aurora: the library's default violet / green / blue, pulled toward the current sky; strongest at night
+    u.uAuroraA.value.set(0xa533f8).lerp(bot.clone().multiplyScalar(1 / MOOD), 0.45).multiplyScalar(0.55);
+    u.uAuroraB.value.set(0x22ee88).lerp(mid.clone().multiplyScalar(1 / MOOD), 0.35).multiplyScalar(0.5);
+    u.uAuroraC.value.set(0x1694e8).lerp(top.clone().multiplyScalar(1 / MOOD), 0.4).multiplyScalar(0.5);
+    u.uAurora.value = (0.06 + 0.26 * u.uNight.value) * this.fx;
 
     // the rest of the world takes its light from the same sky
     const fog = this.scene.fog;
@@ -210,6 +243,7 @@ export class Sky {
   }
 
   update(dt) {
+    this.material.uniforms.uTime.value += dt;
     this.apply(1 - Math.exp(-dt * 1.3));
   }
 
