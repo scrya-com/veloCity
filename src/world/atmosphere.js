@@ -1,47 +1,7 @@
-// The void: a dim nebula backdrop with faint stars, asteroids drifting far below, fog banks pooling between the
+// The void: asteroids drifting far below, fog banks pooling between the
 // cliffs, and embers that hang in the air around every lantern.
 
 import * as THREE from 'three';
-import { FOG_COLOR } from './palette.js';
-
-function backdropTexture() {
-  const w = 1024;
-  const h = 1024;
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const g = cv.getContext('2d');
-  g.fillStyle = `#${FOG_COLOR.getHexString()}`;
-  g.fillRect(0, 0, w, h);
-  // nebula: broad, very low-contrast washes of teal and a little violet
-  const wash = (x, y, r, rgba) => {
-    const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    grad.addColorStop(0, rgba);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, w, h);
-  };
-  for (let i = 0; i < 9; i++) wash(Math.random() * w, Math.random() * h, 200 + Math.random() * 380, `rgba(60, 92, 98, ${0.05 + Math.random() * 0.07})`);
-  for (let i = 0; i < 4; i++) wash(Math.random() * w, Math.random() * h, 160 + Math.random() * 300, `rgba(78, 64, 104, ${0.04 + Math.random() * 0.05})`);
-  // stars, mostly faint, a few with a soft halo
-  for (let i = 0; i < 900; i++) {
-    const x = Math.random() * w;
-    const y = Math.random() * h;
-    const a = Math.random() ** 3 * 0.55 + 0.04;
-    g.fillStyle = `rgba(${200 + Math.random() * 55}, ${210 + Math.random() * 45}, 255, ${a})`;
-    g.fillRect(x, y, Math.random() < 0.08 ? 2 : 1, 1);
-  }
-  for (let i = 0; i < 14; i++) wash(Math.random() * w, Math.random() * h, 6 + Math.random() * 8, 'rgba(220, 230, 255, 0.25)');
-  // darken towards the edges
-  const v = g.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, h * 0.75);
-  v.addColorStop(0, 'rgba(0,0,0,0)');
-  v.addColorStop(1, 'rgba(0,0,0,0.55)');
-  g.fillStyle = v;
-  g.fillRect(0, 0, w, h);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 function cloudTexture() {
   const size = 256;
@@ -104,7 +64,6 @@ const EMBERS = 900;
 
 export class Atmosphere {
   constructor(scene) {
-    scene.background = backdropTexture();
 
     // Fog banks at two levels: thick ones down among the cliffs, thin veils at walking height.
     const tex = cloudTexture();
@@ -135,7 +94,7 @@ export class Atmosphere {
     const geos = [0, 1, 2, 3, 4, 5].map((s) => asteroidGeometry(s * 1.7 + 0.3));
     const mat = new THREE.MeshStandardMaterial({ color: 0x2c2d30, roughness: 0.95, flatShading: true });
     this.rocks = [];
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 34; i++) {
       const near = i < 7;
       const mesh = new THREE.Mesh(geos[i % geos.length], mat);
       mesh.castShadow = near;
@@ -144,7 +103,7 @@ export class Atmosphere {
       this.rocks.push({
         mesh, near,
         size: near ? 0.25 + Math.random() * 0.55 : 1.5 + Math.random() * 7,
-        y: near ? 2.5 + Math.random() * 4 : -9 - Math.random() * 40,
+        y: near ? 2.5 + Math.random() * 4 : -18 - Math.random() * 34,
         spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.15),
         drift: new THREE.Vector3((Math.random() - 0.5) * 0.2, 0, (Math.random() - 0.5) * 0.2),
         phase: Math.random() * 10,

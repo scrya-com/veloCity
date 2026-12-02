@@ -23,7 +23,7 @@ export function exportGit(repo, emit, opts = {}) {
   const { name, all = false, since = null, messages = true, emails = false, url = null, signal } = opts;
   const args = [
     '-C', repo, 'log', '--reverse', '--no-merges', '--name-status', '-M100%', '--no-color', '--date-order',
-    `--format=${RS}%H${US}%at${US}%aN${US}%aE${US}%s${US}%(trailers:key=Co-authored-by,valueonly,separator=%x1d)`,
+    `--format=${RS}%H${US}%at${US}%ai${US}%aN${US}%aE${US}%s${US}%(trailers:key=Co-authored-by,valueonly,separator=%x1d)`,
   ];
   if (since) args.push(`--since=${since}`);
   if (all) args.push('--all');
@@ -43,7 +43,10 @@ export function exportGit(repo, emit, opts = {}) {
     let changes = 0;
     rl.on('line', (line) => {
       if (line.startsWith(RS)) {
-        const [hash, at, an, ae, subject, trailers = ''] = line.slice(1).split(US);
+        const [hash, at, ai, an, ae, subject, trailers = ''] = line.slice(1).split(US);
+        // author's own UTC offset, e.g. "+1100" -> 660 minutes
+        const z = /([+-])(\d\d)(\d\d)$/.exec(ai ?? '');
+        const tz = z ? (z[1] === '-' ? -1 : 1) * (Number(z[2]) * 60 + Number(z[3])) : undefined;
         const coActors = trailers
           .split(GS)
           .map((v) => /^\s*(.*?)\s*<([^>]*)>\s*$/.exec(v))
@@ -51,6 +54,7 @@ export function exportGit(repo, emit, opts = {}) {
           .map(([, n, e]) => ({ id: idFor(e, n), name: n }));
         commit = {
           t: Number(at) * 1000,
+          ...(tz != null ? { tz } : {}),
           actor: { id: idFor(ae, an), name: an },
           ...(coActors.length ? { coActors } : {}),
           commit: messages ? { id: hash.slice(0, 10), message: subject } : { id: hash.slice(0, 10) },
@@ -61,7 +65,7 @@ export function exportGit(repo, emit, opts = {}) {
       if (!commit || !line.trim()) return;
       const parts = line.split('\t');
       const status = parts[0][0];
-      const base = { v: 1, kind: 'change', t: commit.t, actor: commit.actor, ...(commit.coActors ? { coActors: commit.coActors } : {}), commit: commit.commit };
+      const base = { v: 1, kind: 'change', t: commit.t, ...(commit.tz != null ? { tz: commit.tz } : {}), actor: commit.actor, ...(commit.coActors ? { coActors: commit.coActors } : {}), commit: commit.commit };
       if (status === 'R') emit({ ...base, op: 'rename', from: parts[1], path: parts[2] });
       else if (status === 'C') emit({ ...base, op: 'add', path: parts[2] });
       else if (status === 'A') emit({ ...base, op: 'add', path: parts[1] });

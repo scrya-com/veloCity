@@ -49,7 +49,7 @@ function normalizeActor(a) {
  * is not understood (unknown kinds are ignored so newer producers stay readable by older viewers).
  *
  * change: { kind:'change', t, op:'add'|'modify'|'delete'|'rename', path, from?, actor:{id,name,color?},
- *           coActors?:[actor], commit?:{id?, message?}, color? }
+ *           coActors?:[actor], commit?:{id?, message?}, color?, tz? }   tz: author's UTC offset in minutes
  * meta:   { kind:'meta', name?, source?, live?, url? }
  */
 export function normalizeRecord(raw) {
@@ -91,6 +91,8 @@ export function normalizeRecord(raw) {
     if (raw.commit.message != null) out.commit.message = String(raw.commit.message).split('\n')[0].slice(0, 240);
   }
   if (typeof raw.color === 'string' && /^#?[0-9a-f]{6}$/i.test(raw.color)) out.color = raw.color.replace(/^#?/, '#');
+  const tz = Number(raw.tz);
+  if (raw.tz != null && Number.isFinite(tz) && Math.abs(tz) <= 14 * 60) out.tz = Math.round(tz);
   return out;
 }
 

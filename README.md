@@ -10,6 +10,10 @@ pool. The camera is orthographic, looking down at ~35°. There is almost no ambi
 recently touched crystals carry it, the two busiest lanterns cast shadows, and fog, tilt-shift and film grain give
 the depth.
 
+The sky follows the commits: each one tints the void with the sky of the time of day it was made, in its author's
+time zone — first light, high noon, golden hour, sunset fire, midnight — easing from one to the next (K toggles a
+fixed night sky). Palette stops are sampled from the *Sky Gradient Palettes* set shared by @ercankeskinx.
+
 ```sh
 npm install
 npm run dev                       # http://localhost:5173 — plays samples/dir-diffusion.ndjson

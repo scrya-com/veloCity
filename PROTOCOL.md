@@ -55,6 +55,7 @@ has to produce these records. Nothing in `src/world/` or `src/ui/` knows where t
 | `coActors` | no | array of actors (max 4 used) | co-authors; they walk with the actor and split the work |
 | `commit`   | no | `{id?, message?}` | groups changes into one visit; message's first line is shown |
 | `color`    | no | `#rrggbb` | override the file's colour (otherwise from its extension) |
+| `tz`       | no | number | the author's UTC offset in minutes (e.g. `660`); the sky shows the commit's local time of day |
 
 Consecutive changes with the same `commit.id` and actor are one commit. Without a commit id, changes with the same
 `t` and actor are grouped.

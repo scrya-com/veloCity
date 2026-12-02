@@ -11,6 +11,7 @@ import { RepoTree } from '../sim/tree.js';
 import { CrystalField } from './crystals.js';
 import { Islands } from './islands.js';
 import { createLensPasses } from './post.js';
+import { Sky } from './sky.js';
 import { Decals } from './decals.js';
 import { Traveller } from './traveller.js';
 import { Effects } from './effects.js';
@@ -46,7 +47,8 @@ export class World {
     scene.fog = new THREE.Fog(FOG_COLOR, CAMERA_DISTANCE - 6, CAMERA_DISTANCE + 24);
 
     // Almost no ambient light: lanterns and lit crystals do the work.
-    scene.add(new THREE.HemisphereLight(0x51666e, 0x050607, 0.42));
+    const hemi = new THREE.HemisphereLight(0x51666e, 0x050607, 0.42);
+    scene.add(hemi);
     const rim = new THREE.DirectionalLight(0x7d96a3, 0.22);
     rim.position.set(-30, 40, -45);
     scene.add(rim);
@@ -69,6 +71,8 @@ export class World {
 
     this.rig = new CameraRig(r.domElement);
     this.atmosphere = new Atmosphere(scene);
+    this.sky = new Sky(scene, { hemi, rim });
+    this.sky.fogBanks = this.atmosphere.banks.map((b) => b.sprite);
     this.islands = new Islands(scene);
     this.crystals = new CrystalField(scene);
     this.decals = new Decals(scene);
@@ -123,6 +127,7 @@ export class World {
     this.effects.setPixelScale(this.renderer.getPixelRatio());
     this.atmosphere.setPixelScale(this.renderer.getPixelRatio());
     this.lens.resize(w, h);
+    this.sky.setAspect(w / h);
     this.size = { w, h };
   }
 
@@ -145,6 +150,7 @@ export class World {
     this.tree.layout();
     this.tree.relax(0, true);
     for (const f of this.tree.files.values()) f.scale = 1;
+    this.sky.snap();
     const c = this.focus();
     if (c) {
       this.rig.goal.copy(c.center);
@@ -176,6 +182,7 @@ export class World {
     }
     if (!results.length) return;
     // A commit with co-authors is walked by a small party that splits the files between them.
+    this.sky.setCommitTime(commit.t, commit.tz);
     const team = [commit.actor, ...(commit.coActors ?? [])].map((a) => this.traveller(a));
     const lead = team[0];
     lead.team = team;
@@ -426,6 +433,7 @@ export class World {
     const emitters = lit.map((t) => ({ p: t.lightAnchor, k: t.presence * (this.clock - t.lastActive < 10 ? 1 : 0.4) }));
     this.atmosphere.update(dt, this.rig.target, this.rig.height * Math.max(1, this.rig.aspect), emitters);
     this.lens.tick(dt);
+    this.sky.update(dt);
 
     this.composer.render();
   }

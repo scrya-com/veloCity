@@ -57,7 +57,7 @@ export class Player {
         last.changes.push(c);
         continue;
       }
-      const commit = { id, t: c.t, actor: c.actor, coActors: c.coActors ?? null, message: c.commit?.message ?? null, changes: [c] };
+      const commit = { id, t: c.t, actor: c.actor, coActors: c.coActors ?? null, tz: c.tz ?? null, message: c.commit?.message ?? null, changes: [c] };
       if (!last || c.t >= last.t) this.commits.push(commit);
       else {
         // Out of order: insert by time, but never before what has already played.

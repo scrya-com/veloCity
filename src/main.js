@@ -53,6 +53,7 @@ hud.onFile = async (file) => {
   }
 };
 if (params.has('speed')) player.setSpeedIndex(Number(params.get('speed')));
+if (params.get('sky') === 'night') hud.toggleSky('night');
 
 // At high playback speeds the travellers hurry so their walks keep up with the history.
 let last = performance.now();

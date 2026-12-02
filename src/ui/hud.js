@@ -30,6 +30,9 @@ export class Hud {
         <div class="brand"><span class="brand-mark"></span><span class="brand-name">Lanternwork</span></div>
         <h1 class="repo">—</h1>
         <div class="when"><span class="date">waiting for history…</span><span class="time"></span></div>
+        <div class="sky-chip" title="The sky takes the colour of the time of day each commit was made, in its author's time zone">
+          <span class="sw"></span><span class="sky-name"></span><span class="sky-local"></span>
+        </div>
         <div class="counts"></div>
       </header>
       <aside class="panel people"><h2>Contributors</h2><ol></ol></aside>
@@ -47,6 +50,7 @@ export class Hud {
         </div>
         <select class="speed" title="Playback speed ([ and ])"></select>
         <button class="btn follow on" title="Follow the action (F)">Follow</button>
+        <button class="btn skymode" title="Sky follows commit time, or stays night (K)">Sky: commits</button>
         <button class="btn sound" title="Sound (M)">Sound off</button>
         <button class="btn open" title="Open a repository or file (O)">Open…</button>
         <button class="btn help" title="Keys (?)">?</button>
@@ -64,6 +68,7 @@ export class Hud {
           <dt>Drag</dt><dd>pan · right-drag or shift-drag to turn</dd>
           <dt>Wheel</dt><dd>zoom</dd>
           <dt>M</dt><dd>sound</dd>
+          <dt>K</dt><dd>sky: commit time / night</dd>
           <dt>H</dt><dd>hide the interface</dd>
           <dt>O</dt><dd>open a repository or file</dd>
         </dl>
@@ -100,6 +105,7 @@ export class Hud {
       speed: q('.speed'), follow: q('.follow'), sound: q('.sound'), open: q('.open'), help: q('.help'),
       loading: q('.loading'), toast: q('.toast'), drop: q('.drop'), keys: q('.keys'), file: q('.file'),
       opener: q('.opener'), openForm: q('.opener-card'),
+      skyChip: q('.sky-chip'), skyName: q('.sky-name'), skyLocal: q('.sky-local'), skySw: q('.sky-chip .sw'), skyMode: q('.skymode'),
     };
 
     SPEEDS.forEach((s, i) => this.$.speed.appendChild(new Option(s.label, i)));
@@ -107,6 +113,8 @@ export class Hud {
     this.$.play.addEventListener('click', () => player.togglePlay());
     this.$.follow.addEventListener('click', () => world.rig.resumeFollow());
     this.$.sound.addEventListener('click', () => this.toggleSound());
+    this.$.skyMode.addEventListener('click', () => this.toggleSky());
+    this.$.skyMode.classList.add('on');
     this.$.open.addEventListener('click', () => this.showOpener(true));
     this.$.opener.addEventListener('click', (e) => {
       if (e.target === this.$.opener) this.showOpener(false);
@@ -188,6 +196,28 @@ export class Hud {
     this.toastTimer = setTimeout(() => (t.hidden = true), ms);
   }
 
+  toggleSky(mode) {
+    const sky = this.world.sky;
+    sky.setMode(mode ?? (sky.mode === 'commit' ? 'night' : 'commit'));
+    this.$.skyMode.textContent = sky.mode === 'commit' ? 'Sky: commits' : 'Sky: night';
+    this.$.skyMode.classList.toggle('on', sky.mode === 'commit');
+  }
+
+  updateSky() {
+    const s = this.world.sky.state;
+    this.$.skyName.textContent = s.name;
+    this.$.skySw.style.background = `linear-gradient(180deg, ${s.css[0]}, ${s.css[1]}, ${s.css[2]})`;
+    if (s.mode === 'commit' && s.commitT != null) {
+      const off = s.tz ?? -new Date(s.commitT).getTimezoneOffset();
+      const d = new Date(s.commitT + off * 6e4);
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      const sign = off >= 0 ? '+' : '−';
+      const z = s.tz == null ? 'your time' : `UTC${sign}${Math.floor(Math.abs(off) / 60)}${Math.abs(off) % 60 ? ':' + String(Math.abs(off) % 60).padStart(2, '0') : ''}`;
+      this.$.skyLocal.textContent = `${hh}:${mm} · ${z}`;
+    } else this.$.skyLocal.textContent = '';
+  }
+
   toggleSound() {
     const on = !this.world.sound.enabled;
     this.world.sound.setEnabled(on);
@@ -225,6 +255,10 @@ export class Hud {
         case 'm':
         case 'M':
           this.toggleSound();
+          break;
+        case 'k':
+        case 'K':
+          this.toggleSky();
           break;
         case 'h':
         case 'H':
@@ -429,6 +463,7 @@ export class Hud {
       this.slowTimer = 0.25;
       this.updatePanels();
       this.updateCard();
+      this.updateSky();
       if (this.histDirty) {
         this.histDirty = false;
         this.drawHistogram();
