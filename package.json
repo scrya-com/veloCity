@@ -1,0 +1,21 @@
+{
+  "name": "lanternwork",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Source contributions as lantern-bearing travellers crossing a snowbound cavern of your repository.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "export-git": "node tools/git-to-ndjson.mjs",
+    "test": "node --test tests/",
+    "serve": "node tools/serve.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "5.4.11"
+  }
+}
