@@ -2,10 +2,13 @@ import './styles.css';
 import { createSource, sourceFromFile } from './protocol/sources/index.js';
 import { Player } from './sim/player.js';
 import { World } from './world/world.js';
+import { CityWorld } from './city/world.js';
 import { Hud } from './ui/hud.js';
 
 const params = new URLSearchParams(location.search);
-const world = new World(document.getElementById('stage'));
+// The city is the default; ?world=lantern (or ?look=bloom|classic) opens the floating-island world.
+const lantern = params.get('world') === 'lantern' || ['bloom', 'classic'].includes(params.get('look'));
+const world = lantern ? new World(document.getElementById('stage')) : new CityWorld(document.getElementById('stage'));
 const player = new Player(world);
 const hud = new Hud(document.body, player, world);
 
@@ -24,7 +27,10 @@ function load(source) {
         hud.setLoading(null);
       }
     },
-    end: () => hud.setLoading(null),
+    end: () => {
+      hud.setLoading(null);
+      player.endOfStream();
+    },
     error: (e) => hud.showError(e?.message ?? String(e)),
   });
 }
@@ -54,7 +60,7 @@ hud.onFile = async (file) => {
 };
 if (params.has('speed')) player.setSpeedIndex(Number(params.get('speed')));
 if (params.get('sky') === 'night') hud.toggleSky('night');
-if (params.get('look') === 'classic') hud.toggleLook('classic');
+if (lantern && params.get('look') === 'classic') hud.toggleLook('classic');
 
 // At high playback speeds the travellers hurry so their walks keep up with the history.
 let last = performance.now();

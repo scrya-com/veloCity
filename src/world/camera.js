@@ -17,6 +17,7 @@ export class CameraRig {
     this.manualUntil = 0;
     this.follow = true;
     this.now = 0;
+    this.maxHeight = 400; // the city raises this to fit itself
     this.aspect = 1;
     this.attach(dom);
   }
@@ -68,7 +69,7 @@ export class CameraRig {
       'wheel',
       (e) => {
         e.preventDefault();
-        this.goalHeight = THREE.MathUtils.clamp(this.goalHeight * Math.exp(e.deltaY * 0.0012), 5, 400);
+        this.goalHeight = THREE.MathUtils.clamp(this.goalHeight * Math.exp(e.deltaY * 0.0012), 5, this.maxHeight);
         this.takeOver();
       },
       { passive: false },
@@ -105,7 +106,10 @@ export class CameraRig {
     c.bottom = -h;
     c.left = -h * this.aspect;
     c.right = h * this.aspect;
-    c.position.copy(this.target).addScaledVector(this.viewDir, DISTANCE);
+    // stand back further when zoomed out, so a big city is never cut by the clipping planes
+    const dist = DISTANCE + this.height * 1.2;
+    c.far = dist * 2 + this.height * 2;
+    c.position.copy(this.target).addScaledVector(this.viewDir, dist);
     c.lookAt(this.target);
     c.updateProjectionMatrix();
   }

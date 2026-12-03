@@ -2,6 +2,7 @@
 // helper. Works on ordinary and on partial (`--filter=blob:none`) clones: only exact renames are detected, which
 // needs no file contents, and lazy fetching is switched off so a missing blob can never stall an export.
 
+import { aiAvatar } from '../src/protocol/ai.js';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createInterface } from 'node:readline';
@@ -28,6 +29,11 @@ export function exportGit(repo, emit, opts = {}) {
   if (since) args.push(`--since=${since}`);
   if (all) args.push('--all');
 
+  // AI assistants get their GitHub avatar (people do not: nothing derived from their email is published)
+  const withAvatar = (actor, email) => {
+    const avatar = aiAvatar(actor.name, email);
+    return avatar ? { ...actor, avatar } : actor;
+  };
   const idFor = (email, nm) =>
     emails ? email || nm : createHash('sha256').update((email || nm).toLowerCase()).digest('hex').slice(0, 12);
 
@@ -51,11 +57,11 @@ export function exportGit(repo, emit, opts = {}) {
           .split(GS)
           .map((v) => /^\s*(.*?)\s*<([^>]*)>\s*$/.exec(v))
           .filter(Boolean)
-          .map(([, n, e]) => ({ id: idFor(e, n), name: n }));
+          .map(([, n, e]) => withAvatar({ id: idFor(e, n), name: n }, e));
         commit = {
           t: Number(at) * 1000,
           ...(tz != null ? { tz } : {}),
-          actor: { id: idFor(ae, an), name: an },
+          actor: withAvatar({ id: idFor(ae, an), name: an }, ae),
           ...(coActors.length ? { coActors } : {}),
           commit: messages ? { id: hash.slice(0, 10), message: subject } : { id: hash.slice(0, 10) },
         };

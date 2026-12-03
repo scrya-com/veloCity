@@ -27,7 +27,10 @@ export class Hud {
     this.dom = el('div', 'hud');
     this.dom.innerHTML = `
       <header class="hud-title">
-        <div class="brand"><span class="brand-mark"></span><span class="brand-name">Lanternwork</span></div>
+        <a class="brand scrya-brand" href="https://studio.scrya.com/" target="_blank" rel="noopener" aria-label="Scrya veloCity">
+          <img class="scrya-brand__logo" src="scrya-crystal-ball.png" alt="" width="30" height="30">
+          <span class="scrya-brand__word"><span class="scrya-brand__name">Scrya</span><span class="scrya-brand__sub">veloCity</span></span>
+        </a>
         <h1 class="repo">—</h1>
         <div class="when"><span class="date">waiting for history…</span><span class="time"></span></div>
         <div class="sky-chip" title="The sky takes the colour of the time of day each commit was made, in its author's time zone">
@@ -50,7 +53,9 @@ export class Hud {
         </div>
         <select class="speed" title="Playback speed ([ and ])"></select>
         <button class="btn follow on" title="Follow the action (F)">Follow</button>
-        <button class="btn lookmode" title="Bloom: fungus, aurora and light shafts · Classic: crystals (L)">Look: Bloom</button>
+        <button class="btn lookmode" title="City · Bloom (floating islands, glowing fungus) · Classic (islands, crystals) (L)">Look: Bloom</button>
+        <button class="btn lightsmode" title="Lights: the city lit by its sky, or blackout where only headlamps, searchlights and fresh work show (B)">Lights: on</button>
+        <button class="btn aimode" title="AI help (Copilot, Claude, ...) as tripods that materialise the work, or as cars (T)">AI: tripods</button>
         <button class="btn skymode" title="Sky follows commit time, or stays night (K)">Sky: commits</button>
         <button class="btn sound" title="Sound (M)">Sound off</button>
         <button class="btn open" title="Open a repository or file (O)">Open…</button>
@@ -66,10 +71,13 @@ export class Hud {
           <dt>[ ]</dt><dd>slower / faster</dd>
           <dt>← →</dt><dd>skip back / ahead</dd>
           <dt>F</dt><dd>follow the action</dd>
+          <dt>V</dt><dd>city map: the whole city from above</dd>
+          <dt>T</dt><dd>AI help as tripods, or as cars</dd>
+          <dt>B</dt><dd>blackout: only what is lit can be seen</dd>
           <dt>Drag</dt><dd>pan · right-drag or shift-drag to turn</dd>
           <dt>Wheel</dt><dd>zoom</dd>
           <dt>M</dt><dd>sound</dd>
-          <dt>L</dt><dd>look: bloom / classic</dd>
+          <dt>L</dt><dd>look: city / bloom / classic</dd>
           <dt>K</dt><dd>sky: commit time / night</dd>
           <dt>H</dt><dd>hide the interface</dd>
           <dt>O</dt><dd>open a repository or file</dd>
@@ -117,8 +125,17 @@ export class Hud {
     this.$.sound.addEventListener('click', () => this.toggleSound());
     this.$.skyMode.addEventListener('click', () => this.toggleSky());
     this.$.lookMode.addEventListener('click', () => this.toggleLook());
+    this.$.aiMode = this.dom.querySelector('.aimode');
+    this.$.aiMode.hidden = !world.setTripods;
+    this.$.aiMode.addEventListener('click', () => this.toggleTripods());
+    this.$.lightsMode = this.dom.querySelector('.lightsmode');
+    this.$.lightsMode.hidden = !world.setLightsOut;
+    this.$.lightsMode.addEventListener('click', () => this.toggleLights());
+    this.labelLights();
+    this.labelTripods();
     this.$.skyMode.classList.add('on');
     this.$.lookMode.classList.add('on');
+    this.labelLook();
     this.$.open.addEventListener('click', () => this.showOpener(true));
     this.$.opener.addEventListener('click', (e) => {
       if (e.target === this.$.opener) this.showOpener(false);
@@ -172,7 +189,7 @@ export class Hud {
 
   setMeta(m) {
     this.$.repo.textContent = m.name ?? 'Repository';
-    document.title = `${m.name ?? 'Repository'} · Lanternwork`;
+    document.title = `${m.name ?? 'Repository'} · Scrya veloCity`;
     this.dom.classList.toggle('live', !!m.live);
   }
 
@@ -202,9 +219,51 @@ export class Hud {
 
   toggleLook(look) {
     const w = this.world;
-    w.setLook(look ?? (w.look === 'bloom' ? 'classic' : 'bloom'));
-    this.$.lookMode.textContent = w.look === 'bloom' ? 'Look: Bloom' : 'Look: Classic';
-    this.$.lookMode.classList.toggle('on', w.look === 'bloom');
+    const order = ['city', 'bloom', 'classic'];
+    const next = look ?? order[(order.indexOf(w.look) + 1) % order.length];
+    // the city and the islands are different worlds: switch by reloading with the same source
+    if ((next === 'city') !== (w.kind === 'city')) {
+      const u = new URL(location.href);
+      u.searchParams.delete('world');
+      if (next === 'city') u.searchParams.delete('look');
+      else u.searchParams.set('look', next);
+      location.href = u.toString();
+      return;
+    }
+    w.setLook(next);
+    this.labelLook();
+  }
+
+  toggleLights() {
+    if (!this.world.setLightsOut) return;
+    this.world.setLightsOut(!this.world.lightsOut);
+    this.labelLights();
+  }
+
+  labelLights() {
+    const b = this.$.lightsMode;
+    if (!b || !this.world.setLightsOut) return;
+    b.textContent = this.world.lightsOut ? 'Lights: out' : 'Lights: on';
+    b.classList.toggle('on', this.world.lightsOut);
+  }
+
+  toggleTripods() {
+    if (!this.world.setTripods) return;
+    this.world.setTripods(!this.world.tripods);
+    this.labelTripods();
+  }
+
+  labelTripods() {
+    const b = this.$.aiMode;
+    if (!b || !this.world.setTripods) return;
+    b.textContent = this.world.tripods ? 'AI: tripods' : 'AI: cars';
+    b.classList.toggle('on', this.world.tripods);
+  }
+
+  labelLook() {
+    const l = this.world.look;
+    this.$.lookMode.textContent = `Look: ${l[0].toUpperCase()}${l.slice(1)}`;
+    this.$.lookMode.classList.toggle('on', l !== 'classic');
   }
 
   toggleSky(mode) {
@@ -263,6 +322,10 @@ export class Hud {
         case 'F':
           this.world.rig.resumeFollow();
           break;
+        case 'v':
+        case 'V':
+          this.world.overview?.();
+          break;
         case 'm':
         case 'M':
           this.toggleSound();
@@ -274,6 +337,14 @@ export class Hud {
         case 'k':
         case 'K':
           this.toggleSky();
+          break;
+        case 'b':
+        case 'B':
+          this.toggleLights();
+          break;
+        case 't':
+        case 'T':
+          this.toggleTripods();
           break;
         case 'h':
         case 'H':
@@ -408,7 +479,7 @@ export class Hud {
     const order = [...w.travellers].sort((a, b) => b[1].lastActive - a[1].lastActive);
     for (const [id, t] of order) {
       if (t.presence < 0.15) continue;
-      const p = w.project({ x: t.pos.x, y: 1.75, z: t.pos.z });
+      const p = w.project({ x: t.pos.x, y: (t.labelY ?? 1.75) * (t.scale ?? 1), z: t.pos.z });
       if (!p.visible) continue;
       const clash = placed.some((q) => Math.abs(q.x - p.x) < 110 && Math.abs(q.y - p.y) < 34);
       placed.push(p);

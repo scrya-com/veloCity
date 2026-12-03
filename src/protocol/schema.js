@@ -40,7 +40,8 @@ function normalizeActor(a) {
   const id = String(a.id ?? a.name ?? 'unknown');
   const actor = { id, name: String(a.name ?? id) };
   if (typeof a.color === 'string' && /^#?[0-9a-f]{6}$/i.test(a.color)) actor.color = a.color.replace(/^#?/, '#');
-  if (typeof a.avatar === 'string') actor.avatar = a.avatar;
+  // only https images (the viewer draws AI avatars on the tripods)
+  if (typeof a.avatar === 'string' && /^https:\/\//i.test(a.avatar)) actor.avatar = a.avatar;
   return actor;
 }
 

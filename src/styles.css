@@ -29,10 +29,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #101619; col
 
 /* title block */
 .hud-title { position: absolute; top: 22px; left: 26px; pointer-events: none; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
-.brand { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+/* Scrya lockup, as on studio.scrya.com: crystal ball + white wordmark in a dark frosted pill */
+.scrya-brand { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; padding: 5px 14px 5px 6px; border-radius: 999px;
+  background: rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35); color: #fff; text-decoration: none; pointer-events: auto; width: max-content; }
+.scrya-brand:hover { border-color: rgba(255, 255, 255, .22); background: rgba(0, 0, 0, .7); }
+.scrya-brand__logo { width: 30px; height: 30px; object-fit: contain; display: block; flex-shrink: 0; }
+.scrya-brand__word { display: inline-flex; align-items: baseline; gap: 7px; line-height: 1; font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif; }
+.scrya-brand__name { font-weight: 700; font-size: 1.15rem; letter-spacing: -.02em; color: #fff; }
+.scrya-brand__sub { font-weight: 600; font-size: 1.05rem; letter-spacing: -.01em; color: rgba(255, 255, 255, .48); }
 .brand-mark { width: 9px; height: 9px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 12px 3px rgba(255,162,76,.55); animation: flick 2.4s infinite; }
 @keyframes flick { 0%,100% { opacity: 1 } 45% { opacity: .82 } 52% { opacity: 1 } 70% { opacity: .9 } }
-.repo { margin: 8px 0 2px; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+.repo { margin: 12px 0 2px; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
 .when { display: flex; gap: 10px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .date { font-size: 17px; color: var(--ember-2); font-weight: 500; }
 .time { color: var(--ink-3); font-family: var(--mono); font-size: 12px; }
@@ -157,3 +165,10 @@ li.active .dot { box-shadow: 0 0 0 3px rgba(255,255,255,.08), 0 0 10px 2px rgba(
 .sky-chip .sw { width: 14px; height: 22px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); transition: background 1.2s; }
 .sky-name { color: var(--ink); font-weight: 600; letter-spacing: .01em; }
 .sky-local { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+
+/* city map: district names when zoomed out */
+.city-map-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; transition: opacity .3s; }
+.city-map-label { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; color: var(--tint, #dde); font-weight: 700;
+  letter-spacing: .06em; text-shadow: 0 0 6px #000, 0 1px 2px #000; will-change: transform; }
+.city-map-label.d1 { text-transform: uppercase; letter-spacing: .14em; }
+.city-map-label.d2 { font-weight: 600; opacity: .85; color: #e8eaee; }

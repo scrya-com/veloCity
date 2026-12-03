@@ -1,29 +1,41 @@
-# Lanternwork
+# Scrya veloCity
 
-Source contributions as lantern-bearing travellers crossing a field of rock islands adrift in a dark void.
+Source history as a city at night, seen from above. (Formerly *Lanternwork*.)
 
-Directories are floating islands joined by narrow stone bridges, files are crystals glowing in the colour of their
-type, and each contributor is a small hooded traveller with a lantern staff who walks to the files they change.
-On rock they leave dusty prints; over the void the lantern carries them and they drift, trailing embers.
-Co-authors travel together and split the work. Additions grow out of the rock, deletions crack down and leave a dark
-pool. The camera is orthographic, looking down at ~35°. There is almost no ambient light: lanterns, embers and
-recently touched crystals carry it, the two busiest lanterns cast shadows, and fog, tilt-shift and film grain give
-the depth.
+![Scrya veloCity: a repository's history as a night city — buildings rise as files change, contributors drive light trails between them, and an AI tripod materialises the work it helped with](docs/velocity.webp)
 
-The sky follows the commits: each one tints the void with the sky of the time of day it was made, in its author's
-time zone — first light, high noon, golden hour, sunset fire, midnight — easing from one to the next (K toggles a
-fixed night sky). Palette stops are sampled from the *Sky Gradient Palettes* set shared by @ercankeskinx.
+*26 seconds of [scrya-com/dir-diffusion](https://github.com/scrya-com/dir-diffusion): the city growing, the whole
+city from above, then blackout with the Claude tripod's searchlight.*
 
-Two looks, toggled with **L** or the *Look* button (`?look=classic` in the URL):
+**Folders are city blocks.** The repository is laid out as a treemap whose cuts are the streets — avenues between
+top-level folders, narrowing to alleys deep inside — so the street plan *is* the folder structure. **Files are
+buildings** that gain a floor each time they change, so the busiest code is the skyline; the roof rim is the file
+type's colour, and windows light up where work has just happened. Added files rise from their plot, deleted ones
+go dark and sink. **Contributors are cars** that drive the real streets to the files they touch, leaving light
+trails; co-authors drive in convoy and split the work.
 
-- **Bloom** (default): files are clumps of glowing fungus that grow taller the more their file changes, bloom
-  and release spores when touched, wilt when deleted, and sway. Aurora curtains hang in the far void and light
-  shafts fall from the sun or moon.
-- **Classic**: crystal shards and a plain sky.
+**AI help is a tripod** — a walking machine after H. G. Wells's *The War of the Worlds* (1898), one per assistant
+(Claude, Copilot, Codex, Cursor, Gemini, Jules, Devin, …), wearing that assistant's GitHub avatar on its hood. It
+strides over the rooftops instead of using the streets and fires a beam that *materialises* the building it is
+working on. **T** (or *AI: tripods*) turns them back into cars.
 
-The aurora, light shafts and noise are hand-ported to GLSL from the MIT-licensed
-[`shaders`](https://github.com/shader-effects-inc/shaders) engine by Shader Effects Inc. (see
-`src/world/ported.glsl.js`).
+**Big repositories** stay smooth (microsoft/vscode — 22k files, 155k commits — plays at 60 fps): zoom out, or
+press **V**, and the city becomes a map, with each top-level folder a coloured territory labelled with its name.
+**B** (*Lights*) is blackout: the sky and street lamps go out and you see only what headlamps, the tripods'
+searchlights and fresh work light up.
+
+The sky follows the commits: each one tints the city with the sky of the time of day it was made, in its author's
+time zone — first light, high noon, golden hour, midnight — so daytime work is sunlit and night work is windows and
+lamps (K keeps it night). Palette stops are sampled from the *Sky Gradient Palettes* set shared by @ercankeskinx.
+
+**L** cycles the look: **City** (default), and the earlier floating-island world in two variants — **Bloom**
+(glowing fungus that grows with each change, aurora and light shafts) and **Classic** (crystals and a plain sky) —
+where contributors are lantern-bearing travellers.
+
+Ported shader work, with thanks: the glass curtain-wall facades (rooms behind the glass) are adapted from
+[`glsl-studies`](https://github.com/gokayfem/glsl-studies) by Gökay Aydoğan (MIT, see `src/city/facade.glsl.js`);
+the island world's aurora, light shafts and noise from the MIT-licensed
+[`shaders`](https://github.com/shader-effects-inc/shaders) engine by Shader Effects Inc. (`src/world/ported.glsl.js`).
 
 ```sh
 npm install
@@ -50,7 +62,8 @@ node tools/git-to-ndjson.mjs /path/to/repo --all -o public/samples/mine.ndjson
 ```
 
 Or drop an `.ndjson` export (or a pipe-delimited change log) onto the page. Contributor ids are hashed from emails
-by default; names and commit subjects are kept (`--no-messages` drops subjects).
+by default; names and commit subjects are kept (`--no-messages` drops subjects). AI assistants (and only they)
+also get their GitHub avatar URL, worked out from their commit address, for the tripods.
 
 ## Sources
 
@@ -69,14 +82,15 @@ one adapter in `src/protocol/sources/`; the scene and interface never see anythi
 ## Controls
 
 Space play/pause · `[` `]` speed · ← → skip · drag to pan · right-drag to turn · wheel to zoom · F follow ·
-L look · K sky · M sound · H hide interface · O open · ? keys
+V city map · T AI tripods · B lights · L look · K sky · M sound · H hide interface · O open · ? keys
 
 ## Layout
 
 ```
-src/protocol/   schema (normalisation) and source adapters — the swappable layer
+src/protocol/   schema (normalisation), source adapters — the swappable layer — and AI-assistant detection
 src/sim/        repository tree + radial layout, playback clock
-src/world/      three.js scene: travellers, crystals, camps, decals, effects, atmosphere, camera, sound
+src/city/       the night city: treemap streets + routing, buildings, facades, cars, tripods, map labels
+src/world/      the island world (bloom / classic), plus sky, camera and sound shared with the city
 src/ui/         HUD
 tools/          git → protocol export (CLI + HTTP helper), static server
 ```

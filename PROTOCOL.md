@@ -51,7 +51,7 @@ has to produce these records. Nothing in `src/world/` or `src/ui/` knows where t
 | `op`       | no (default `modify`) | `add` `modify` `delete` `rename` | what happened to the file. `A/M/D/R` accepted |
 | `path`     | yes | string | `/`-separated path from the repository root |
 | `from`     | for `rename` | string | previous path; a rename without it is read as `modify` |
-| `actor`    | no | `{id, name, color?}` or string | who; `id` is the identity key, `name` is shown |
+| `actor`    | no | `{id, name, color?, avatar?}` or string | who; `id` is the identity key, `name` is shown; `avatar` an https image URL (the git exporter fills it for AI assistants with their GitHub avatar) |
 | `coActors` | no | array of actors (max 4 used) | co-authors; they walk with the actor and split the work |
 | `commit`   | no | `{id?, message?}` | groups changes into one visit; message's first line is shown |
 | `color`    | no | `#rrggbb` | override the file's colour (otherwise from its extension) |

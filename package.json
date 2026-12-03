@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Source contributions as lantern-bearing travellers crossing a snowbound cavern of your repository.",
+  "description": "Source history as a night city: folders are blocks, files are buildings, contributors drive between them.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
